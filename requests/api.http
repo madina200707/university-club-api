@@ -1,0 +1,346 @@
+
+
+@baseUrl = http://localhost:8080
+
+
+############################################################
+# Clubs
+############################################################
+
+### List all clubs  -> expected 200
+GET {{baseUrl}}/api/clubs
+
+### Filter clubs by category  -> expected 200
+GET {{baseUrl}}/api/clubs?category=ACADEMIC
+
+### Search clubs by name  -> expected 200
+GET {{baseUrl}}/api/clubs?name=club
+
+### Filter that matches nothing (empty list, still 200)  -> expected 200
+GET {{baseUrl}}/api/clubs?name=zzz
+
+### Get club by id  -> expected 200
+GET {{baseUrl}}/api/clubs/1
+
+### Create club  -> expected 201
+POST {{baseUrl}}/api/clubs
+Content-Type: application/json
+
+{
+  "name": "Volunteers United",
+  "description": "Charity events and city clean-ups",
+  "category": "VOLUNTEERING",
+  "maxMembers": 40
+}
+
+> {% client.global.set("clubId", response.body.id); %}
+
+### Create club - invalid values (400 with field list)  -> expected 400
+POST {{baseUrl}}/api/clubs
+Content-Type: application/json
+
+{
+  "name": "A",
+  "category": "SPORTS",
+  "maxMembers": 1
+}
+
+### Create club - unknown category (400)  -> expected 400
+POST {{baseUrl}}/api/clubs
+Content-Type: application/json
+
+{
+  "name": "Jazz Band",
+  "category": "MUSIC",
+  "maxMembers": 10
+}
+
+### Filter by unknown category (400)  -> expected 400
+GET {{baseUrl}}/api/clubs?category=MUSIC
+
+### Create club - missing fields (400 with field list)  -> expected 400
+POST {{baseUrl}}/api/clubs
+Content-Type: application/json
+
+{
+  "name": "",
+  "maxMembers": 1
+}
+
+### Create club - duplicate name (409)  -> expected 409
+POST {{baseUrl}}/api/clubs
+Content-Type: application/json
+
+{
+  "name": "Robotics Club",
+  "category": "TECHNOLOGY",
+  "maxMembers": 10
+}
+
+### Get club that does not exist (404)  -> expected 404
+GET {{baseUrl}}/api/clubs/9999
+
+### Update club  -> expected 200
+PUT {{baseUrl}}/api/clubs/{{clubId}}
+Content-Type: application/json
+
+{
+  "name": "Volunteers United",
+  "description": "Charity events, clean-ups and blood drives",
+  "category": "VOLUNTEERING",
+  "maxMembers": 50
+}
+
+### Update club - maxMembers below current members (409)  -> expected 409
+PUT {{baseUrl}}/api/clubs/1
+Content-Type: application/json
+
+{
+  "name": "Robotics Club",
+  "description": "Build robots",
+  "category": "TECHNOLOGY",
+  "maxMembers": 2
+}
+
+### Active members of a club  -> expected 200
+GET {{baseUrl}}/api/clubs/1/members
+
+### Events of a club  -> expected 200
+GET {{baseUrl}}/api/clubs/1/events
+
+### Club statistics (report)  -> expected 200
+GET {{baseUrl}}/api/clubs/1/stats
+
+############################################################
+# Students
+############################################################
+
+### List all students  -> expected 200
+GET {{baseUrl}}/api/students
+
+### Search students by name or e-mail  -> expected 200
+GET {{baseUrl}}/api/students?search=ova
+
+### Filter students by faculty  -> expected 200
+GET {{baseUrl}}/api/students?faculty=Law
+
+### Get student by id  -> expected 200
+GET {{baseUrl}}/api/students/1
+
+### Create student  -> expected 201
+POST {{baseUrl}}/api/students
+Content-Type: application/json
+
+{
+  "firstName": "Alikhan",
+  "lastName": "Serikov",
+  "email": "alikhan.serikov@uni.edu",
+  "studentNumber": "220150",
+  "faculty": "Computer Science",
+  "yearOfStudy": 1
+}
+
+> {% client.global.set("studentId", response.body.id); %}
+
+### Create student - invalid body (400)  -> expected 400
+POST {{baseUrl}}/api/students
+Content-Type: application/json
+
+{
+  "firstName": "",
+  "lastName": "X",
+  "email": "not-an-email",
+  "studentNumber": "12ab",
+  "faculty": "CS",
+  "yearOfStudy": 9
+}
+
+### Update student  -> expected 200
+PUT {{baseUrl}}/api/students/{{studentId}}
+Content-Type: application/json
+
+{
+  "firstName": "Alikhan",
+  "lastName": "Serikov",
+  "email": "alikhan.serikov@uni.edu",
+  "studentNumber": "220150",
+  "faculty": "Computer Science",
+  "yearOfStudy": 2
+}
+
+### Student that does not exist (404)  -> expected 404
+GET {{baseUrl}}/api/students/9999
+
+############################################################
+# Memberships
+############################################################
+
+### Join club as president  -> expected 201
+POST {{baseUrl}}/api/memberships
+Content-Type: application/json
+
+{
+  "studentId": {{studentId}},
+  "clubId": {{clubId}},
+  "role": "PRESIDENT"
+}
+
+> {% client.global.set("membershipId", response.body.id); %}
+
+### RULE: join the same club twice (409)  -> expected 409
+POST {{baseUrl}}/api/memberships
+Content-Type: application/json
+
+{
+  "studentId": {{studentId}},
+  "clubId": {{clubId}}
+}
+
+### RULE: club is full - Chess Club has 3 of 3 (409)  -> expected 409
+POST {{baseUrl}}/api/memberships
+Content-Type: application/json
+
+{
+  "studentId": {{studentId}},
+  "clubId": 5
+}
+
+### RULE: second president in Robotics Club (409)  -> expected 409
+POST {{baseUrl}}/api/memberships
+Content-Type: application/json
+
+{
+  "studentId": {{studentId}},
+  "clubId": 1,
+  "role": "PRESIDENT"
+}
+
+### Join - unknown club (404)  -> expected 404
+POST {{baseUrl}}/api/memberships
+Content-Type: application/json
+
+{
+  "studentId": {{studentId}},
+  "clubId": 9999
+}
+
+### Join - missing fields (400)  -> expected 400
+POST {{baseUrl}}/api/memberships
+Content-Type: application/json
+
+{}
+
+### Get membership by id  -> expected 200
+GET {{baseUrl}}/api/memberships/{{membershipId}}
+
+### All memberships of a student  -> expected 200
+GET {{baseUrl}}/api/students/{{studentId}}/memberships
+
+### Change role  -> expected 200
+PATCH {{baseUrl}}/api/memberships/{{membershipId}}
+Content-Type: application/json
+
+{
+  "role": "ORGANIZER"
+}
+
+### Leave club  -> expected 204
+DELETE {{baseUrl}}/api/memberships/{{membershipId}}
+
+### RULE: leave the same club twice (409)  -> expected 409
+DELETE {{baseUrl}}/api/memberships/{{membershipId}}
+
+############################################################
+# Events
+############################################################
+
+### Create event for a club  -> expected 201
+POST {{baseUrl}}/api/clubs/{{clubId}}/events
+Content-Type: application/json
+
+{
+  "title": "City park clean-up",
+  "description": "Gloves and bags provided",
+  "location": "Central park, main gate",
+  "startsAt": "2027-04-10T10:00:00",
+  "endsAt": "2027-04-10T13:00:00",
+  "capacity": 40
+}
+
+> {% client.global.set("eventId", response.body.id); %}
+
+### Create event - ends before it starts (400)  -> expected 400
+POST {{baseUrl}}/api/clubs/{{clubId}}/events
+Content-Type: application/json
+
+{
+  "title": "Broken event",
+  "location": "Room 1",
+  "startsAt": "2027-04-10T13:00:00",
+  "endsAt": "2027-04-10T10:00:00"
+}
+
+### Create event - in the past (400)  -> expected 400
+POST {{baseUrl}}/api/clubs/{{clubId}}/events
+Content-Type: application/json
+
+{
+  "title": "Old event",
+  "location": "Room 1",
+  "startsAt": "2020-01-01T10:00:00",
+  "endsAt": "2020-01-01T12:00:00"
+}
+
+### Get event by id  -> expected 200
+GET {{baseUrl}}/api/events/{{eventId}}
+
+### Update event  -> expected 200
+PUT {{baseUrl}}/api/events/{{eventId}}
+Content-Type: application/json
+
+{
+  "title": "City park clean-up",
+  "description": "Gloves, bags and tea provided",
+  "location": "Central park, main gate",
+  "startsAt": "2027-04-10T10:00:00",
+  "endsAt": "2027-04-10T14:00:00",
+  "capacity": 60
+}
+
+### Upcoming events (default: next 30 days)  -> expected 200
+GET {{baseUrl}}/api/events/upcoming
+
+### Events in a date range  -> expected 200
+GET {{baseUrl}}/api/events/upcoming?from=2027-01-01T00:00:00&to=2027-12-31T23:59:59
+
+### Events in a wrong date range (400)  -> expected 400
+GET {{baseUrl}}/api/events/upcoming?from=2027-12-31T00:00:00&to=2027-01-01T00:00:00
+
+### Delete event  -> expected 204
+DELETE {{baseUrl}}/api/events/{{eventId}}
+
+### Deleted event is gone (404)  -> expected 404
+GET {{baseUrl}}/api/events/{{eventId}}
+
+############################################################
+# Reports
+############################################################
+
+### Top clubs by active members  -> expected 200
+GET {{baseUrl}}/api/reports/top-clubs?limit=3
+
+### Top clubs - invalid limit (400)  -> expected 400
+GET {{baseUrl}}/api/reports/top-clubs?limit=0
+
+############################################################
+# Clean-up
+############################################################
+
+### Delete student  -> expected 204
+DELETE {{baseUrl}}/api/students/{{studentId}}
+
+### Delete club  -> expected 204
+DELETE {{baseUrl}}/api/clubs/{{clubId}}
+
+### Deleted club is gone (404)  -> expected 404
+GET {{baseUrl}}/api/clubs/{{clubId}}

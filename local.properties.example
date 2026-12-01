@@ -1,0 +1,5 @@
+# Copy this file to "local.properties" (same folder) and put your real values.
+# local.properties is in .gitignore, so your password never reaches GitHub.
+spring.datasource.url=jdbc:postgresql://localhost:5432/university_clubs
+spring.datasource.username=postgres
+spring.datasource.password=CHANGE_ME

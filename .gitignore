@@ -1,0 +1,18 @@
+# Build output
+target/
+out/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Local secrets - never commit
+local.properties
+.env
+
+# OS
+.DS_Store
+Thumbs.db
